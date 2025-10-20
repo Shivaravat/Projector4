@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>कैमरा प्रोजेक्टर - अपलोड की गई इमेज/वीडियो दिखाएं</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #8e44ad;
+            --secondary: #3498db;
+            --danger: #e74c3c;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+            animation: fadeIn 0.8s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--dark) 0%, #34495e 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--success));
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            padding: 25px;
+            margin: 20px;
+            border-radius: 15px;
+            border: 3px dashed #bdc3c7;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section.active {
+            border-color: var(--success);
+            background: #f0fff4;
+        }
+
+        .upload-area {
+            padding: 30px;
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            background: #e8f4f8;
+            border-color: var(--primary);
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #34495e;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            background: var(--primary);
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn-success { background: var(--success); }
+        .btn-info { background: var(--secondary); }
+        .btn-warning { background: var(--warning); }
+        .btn-danger { background: var(--danger); }
+        .btn-dark { background: var(--dark); }
+
+        .preview-section {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .preview-container {
+            background: #2c3e50;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 0 auto;
+            max-width: 800px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        #previewDisplay {
+            width: 100%;
+            max-height: 500px;
+            border-radius: 10px;
+            background: #000;
+            display: none;
+        }
+
+        #cameraView {
+            width: 100%;
+            max-height: 500px;
+            border-radius: 10px;
+            background: #000;
+            display: none;
+        }
+
+        .empty-preview {
+            padding: 60px 20px;
+            color: #bdc3c7;
+            text-align: center;
+        }
+
+        .empty-preview i {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .projector-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .status-bar {
+            background: var(--dark);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .file-list {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .file-list h3 {
+            margin-bottom: 10px;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .file-item {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-item:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+
+        .file-item.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .fullscreen-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .fullscreen-content {
+            max-width: 95%;
+            max-height: 95%;
+            object-fit: contain;
+        }
+
+        .fullscreen-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .fullscreen-overlay:hover .fullscreen-controls {
+            opacity: 1;
+        }
+
+        .overlay-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+
+        .overlay-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.1);
+        }
+
+        .loader {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8em; }
+            .btn { padding: 10px 18px; font-size: 13px; }
+            .projector-controls { flex-direction: column; align-items: center; }
+            .projector-controls .btn { width: 100%; max-width: 250px; justify-content: center; }
+            .status-bar { flex-direction: column; gap: 8px; align-items: flex-start; }
+            .upload-area { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-projector"></i> कैमरा प्रोजेक्टर</h1>
+            <p>अपलोड की गई इमेज/वीडियो को कैमरा के माध्यम से दिखाएं</p>
+        </div>
+
+        <div class="upload-section" id="uploadSection">
+            <h2><i class="fas fa-cloud-upload-alt"></i> इमेज या वीडियो अपलोड करें</h2>
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">
+                    <i class="fas fa-file-upload"></i>
+                </div>
+                <div class="upload-text">
+                    यहाँ क्लिक करें या फाइल ड्रैग करें
+                </div>
+                <div class="upload-subtext">
+                    JPEG, PNG, GIF, MP4, WebM फाइल्स सपोर्टेड
+                </div>
+            </div>
+            <input type="file" id="fileInput" accept="image/*,video/*" multiple style="display: none;">
+            
+            <div class="loader" id="loader"></div>
+        </div>
+
+        <div class="file-list" id="fileList">
+            <h3><i class="fas fa-images"></i> अपलोड की गई फाइल्स</h3>
+            <div class="file-items" id="fileItems">
+                <!-- Files will be added here dynamically -->
+            </div>
+        </div>
+
+        <div class="preview-section">
+            <div class="preview-container">
+                <div class="empty-preview" id="emptyPreview">
+                    <i class="fas fa-desktop"></i>
+                    <h3>प्रीव्यू एरिया</h3>
+                    <p>अपलोड की गई इमेज/वीडियो यहाँ दिखेगी</p>
+                </div>
+                
+                <img id="previewDisplay" alt="Image Preview">
+                <video id="cameraView" autoplay playsinline></video>
+            </div>
+
+            <div class="projector-controls">
+                <button class="btn btn-success" onclick="startProjector()">
+                    <i class="fas fa-play"></i> प्रोजेक्टर शुरू करें
+                </button>
+                <button class="btn btn-info" onclick="showOnCamera()">
+                    <i class="fas fa-camera"></i> कैमरा पर दिखाएं
+                </button>
+                <button class="btn btn-warning" onclick="enterFullscreen()">
+                    <i class="fas fa-expand"></i> फुलस्क्रीन मोड
+                </button>
+                <button class="btn btn-danger" onclick="stopProjector()">
+                    <i class="fas fa-stop"></i> प्रोजेक्टर बंद करें
+                </button>
+                <button class="btn btn-dark" onclick="clearAll()">
+                    <i class="fas fa-trash"></i> सब साफ करें
+                </button>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <i class="fas fa-file"></i>
+                <span id="fileStatus">कोई फाइल नहीं</span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-camera"></i>
+                <span id="cameraStatus">कैमरा: तैयार</span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-projector"></i>
+                <span id="projectorStatus">प्रोजेक्टर: बंद</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen Overlay -->
+    <div class="fullscreen-overlay" id="fullscreenOverlay">
+        <img id="fullscreenImage" class="fullscreen-content" style="display: none;">
+        <video id="fullscreenVideo" class="fullscreen-content" style="display: none;"></video>
+        
+        <div class="fullscreen-controls">
+            <button class="overlay-btn" onclick="togglePlayPause()">
+                <i class="fas fa-pause" id="playPauseIcon"></i>
+            </button>
+            <button class="overlay-btn" onclick="exitFullscreen()">
+                <i class="fas fa-compress"></i>
+            </button>
+            <button class="overlay-btn" onclick="toggleMute()">
+                <i class="fas fa-volume-up" id="muteIcon"></i>
+            </button>
+            <button class="overlay-btn" onclick="nextFile()">
+                <i class="fas fa-step-forward"></i>
+            </button>
+            <button class="overlay-btn" onclick="previousFile()">
+                <i class="fas fa-step-backward"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Elements
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const uploadSection = document.getElementById('uploadSection');
+        const previewDisplay = document.getElementById('previewDisplay');
+        const cameraView = document.getElementById('cameraView');
+        const emptyPreview = document.getElementById('emptyPreview');
+        const fileList = document.getElementById('fileList');
+        const fileItems = document.getElementById('fileItems');
+        const fullscreenOverlay = document.getElementById('fullscreenOverlay');
+        const fullscreenImage = document.getElementById('fullscreenImage');
+        const fullscreenVideo = document.getElementById('fullscreenVideo');
+        const loader = document.getElementById('loader');
+        const fileStatus = document.getElementById('fileStatus');
+        const cameraStatus = document.getElementById('cameraStatus');
+        const projectorStatus = document.getElementById('projectorStatus');
+        const playPauseIcon = document.getElementById('playPauseIcon');
+        const muteIcon = document.getElementById('muteIcon');
+
+        // Variables
+        let uploadedFiles = [];
+        let currentFileIndex = -1;
+        let stream = null;
+        let isProjectorActive = false;
+        let isFullscreen = false;
+
+        // Event Listeners
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('drop', handleDrop);
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // Drag and drop handlers
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadArea.style.background = '#e8f4f8';
+            uploadArea.style.borderColor = var('--primary');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            uploadArea.style.background = 'white';
+            uploadArea.style.borderColor = '#3498db';
+            
+            const files = e.dataTransfer.files;
+            processFiles(files);
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            processFiles(files);
+        }
+
+        // Process uploaded files
+        function processFiles(files) {
+            if (files.length === 0) return;
+            
+            showLoader();
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const fileType = file.type.split('/')[0];
+                
+                if (fileType === 'image' || fileType === 'video') {
+                    const fileURL = URL.createObjectURL(file);
+                    uploadedFiles.push({
+                        name: file.name,
+                        type: fileType,
+                        url: fileURL,
+                        file: file
+                    });
+                }
+            }
+            
+            setTimeout(() => {
+                updateFileList();
+                hideLoader();
+                
+                if (uploadedFiles.length > 0) {
+                    selectFile(0);
+                    uploadSection.classList.add('active');
+                }
+            }, 500);
+        }
+
+        // Update file list UI
+        function updateFileList() {
+            fileItems.innerHTML = '';
+            
+            if (uploadedFiles.length === 0) {
+                fileList.style.display = 'none';
+                fileStatus.textContent = 'कोई फाइल नहीं';
+                return;
+            }
+            
+            fileList.style.display = 'block';
+            fileStatus.textContent = `${uploadedFiles.length} फाइल अपलोड`;
+            
+            uploadedFiles.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = `file-item ${index === currentFileIndex ? 'active' : ''}`;
+                fileItem.innerHTML = `
+                    <i class="fas ${file.type === 'image' ? 'fa-image' : 'fa-video'}"></i>
+                    ${file.name}
+                `;
+                fileItem.addEventListener('click', () => selectFile(index));
+                fileItems.appendChild(fileItem);
+            });
+        }
+
+        // Select a file to display
+        function selectFile(index) {
+            if (index < 0 || index >= uploadedFiles.length) return;
+            
+            currentFileIndex = index;
+            const file = uploadedFiles[index];
+            
+            // Hide all displays
+            previewDisplay.style.display = 'none';
+            cameraView.style.display = 'none';
+            emptyPreview.style.display = 'none';
+            
+            // Show appropriate display
+            if (file.type === 'image') {
+                previewDisplay.src = file.url;
+                previewDisplay.style.display = 'block';
+            } else if (file.type === 'video') {
+                cameraView.src = file.url;
+                cameraView.style.display = 'block';
+            }
+            
+            updateFileList();
+        }
+
+        // Start projector mode
+        function startProjector() {
+            if (uploadedFiles.length === 0) {
+                alert('पहले कोई इमेज या वीडियो अपलोड करें');
+                return;
+            }
+            
+            if (currentFileIndex === -1) {
+                selectFile(0);
+            }
+            
+            isProjectorActive = true;
+            projectorStatus.textContent = 'प्रोजेक्टर: चालू';
+            projectorStatus.style.color = '#2ecc71';
+            
+            // If it's a video, play it
+            const currentFile = uploadedFiles[currentFileIndex];
+            if (currentFile.type === 'video') {
+                cameraView.play().catch(e => console.log('Video play error:', e));
+            }
+        }
+
+        // Show on camera (simulated)
+        function showOnCamera() {
+            if (uploadedFiles.length === 0) {
+                alert('पहले कोई इमेज या वीडियो अपलोड करें');
+                return;
+            }
+            
+            startProjector();
+            alert('कैमरा मोड: अब आप मोबाइल को प्रोजेक्टर की तरह इस्तेमाल कर सकते हैं');
+        }
+
+        // Stop projector
+        function stopProjector() {
+            isProjectorActive = false;
+            projectorStatus.textContent = 'प्रोजेक्टर: बंद';
+            projectorStatus.style.color = '';
+            
+            if (cameraView.style.display === 'block') {
+                cameraView.pause();
+            }
+        }
+
+        // Enter fullscreen mode
+        function enterFullscreen() {
+            if (uploadedFiles.length === 0) {
+                alert('पहले कोई इमेज या वीडियो अपलोड करें');
+                return;
+            }
+            
+            const currentFile = uploadedFiles[currentFileIndex];
+            
+            // Hide all fullscreen content
+            fullscreenImage.style.display = 'none';
+            fullscreenVideo.style.display = 'none';
+            
+            // Show appropriate content
+            if (currentFile.type === 'image') {
+                fullscreenImage.src = currentFile.url;
+                fullscreenImage.style.display = 'block';
+            } else if (currentFile.type === 'video') {
+                fullscreenVideo.src = currentFile.url;
+                fullscreenVideo.style.display = 'block';
+                fullscreenVideo.play();
+                playPauseIcon.className = 'fas fa-pause';
+            }
+            
+            fullscreenOverlay.style.display = 'flex';
+            isFullscreen = true;
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Exit fullscreen
+        function exitFullscreen() {
+            fullscreenOverlay.style.display = 'none';
+            isFullscreen = false;
+            document.body.style.overflow = 'auto';
+            
+            if (fullscreenVideo.style.display === 'block') {
+                fullscreenVideo.pause();
+            }
+        }
+
+        // Toggle play/pause
+        function togglePlayPause() {
+            if (fullscreenVideo.style.display === 'block') {
+                if (fullscreenVideo.paused) {
+                    fullscreenVideo.play();
+                    playPauseIcon.className = 'fas fa-pause';
+                } else {
+                    fullscreenVideo.pause();
+                    playPauseIcon.className = 'fas fa-play';
+                }
+            }
+        }
+
+        // Toggle mute
+        function toggleMute() {
+            if (fullscreenVideo.style.display === 'block') {
+                fullscreenVideo.muted = !fullscreenVideo.muted;
+                muteIcon.className = fullscreenVideo.muted ? 'fas fa-volume-mute' : 'fas fa-volume-up';
+            }
+        }
+
+        // Next file
+        function nextFile() {
+            if (uploadedFiles.length === 0) return;
+            
+            let nextIndex = currentFileIndex + 1;
+            if (nextIndex >= uploadedFiles.length) {
+                nextIndex = 0;
+            }
+            
+            selectFile(nextIndex);
+            
+            // Update fullscreen if active
+            if (isFullscreen) {
+                const currentFile = uploadedFiles[nextIndex];
+                
+                fullscreenImage.style.display = 'none';
+                fullscreenVideo.style.display = 'none';
+                
+                if (currentFile.type === 'image') {
+                    fullscreenImage.src = currentFile.url;
+                    fullscreenImage.style.display = 'block';
+                } else if (currentFile.type === 'video') {
+                    fullscreenVideo.src = currentFile.url;
+                    fullscreenVideo.style.display = 'block';
+                    fullscreenVideo.play();
+                    playPauseIcon.className = 'fas fa-pause';
+                }
+            }
+        }
+
+        // Previous file
+        function previousFile() {
+            if (uploadedFiles.length === 0) return;
+            
+            let prevIndex = currentFileIndex - 1;
+            if (prevIndex < 0) {
+                prevIndex = uploadedFiles.length - 1;
+            }
+            
+            selectFile(prevIndex);
+            
+            // Update fullscreen if active
+            if (isFullscreen) {
+                const currentFile = uploadedFiles[prevIndex];
+                
+                fullscreenImage.style.display = 'none';
+                fullscreenVideo.style.display = 'none';
+                
+                if (currentFile.type === 'image') {
+                    fullscreenImage.src = currentFile.url;
+                    fullscreenImage.style.display = 'block';
+                } else if (currentFile.type === 'video') {
+                    fullscreenVideo.src = currentFile.url;
+                    fullscreenVideo.style.display = 'block';
+                    fullscreenVideo.play();
+                    playPauseIcon.className = 'fas fa-pause';
+                }
+            }
+        }
+
+        // Clear all
+        function clearAll() {
+            uploadedFiles = [];
+            currentFileIndex = -1;
+            
+            // Clear URLs to free memory
+            uploadedFiles.forEach(file => {
+                URL.revokeObjectURL(file.url);
+            });
+            
+            // Reset UI
+            previewDisplay.style.display = 'none';
+            cameraView.style.display = 'none';
+            emptyPreview.style.display = 'block';
+            fileList.style.display = 'none';
+            uploadSection.classList.remove('active');
+            fileStatus.textContent = 'कोई फाइल नहीं';
+            
+            stopProjector();
+            exitFullscreen();
+        }
+
+        // Loader functions
+        function showLoader() {
+            loader.style.display = 'block';
+        }
+
+        function hideLoader() {
+            loader.style.display = 'none';
+        }
+
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isFullscreen) {
+                exitFullscreen();
+            }
+            
+            if (e.key === 'ArrowRight' && isFullscreen) {
+                nextFile();
+            }
+            
+            if (e.key === 'ArrowLeft' && isFullscreen) {
+                previousFile();
+            }
+            
+            if (e.key === ' ' && isFullscreen) {
+                togglePlayPause();
+                e.preventDefault();
+            }
+        });
+
+        console.log('कैमरा प्रोजेक्टर एप्लिकेशन लोड हो गया!');
+    </script>
+</body>
+</html>
